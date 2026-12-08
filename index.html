@@ -50,18 +50,36 @@
   .dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.5); box-shadow: 0 0 4px rgba(0,0,0,.4); transition: background .2s; }
   .dots i.on { background: #fc5200; }
   .note { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 11px -apple-system, system-ui, sans-serif; color: #666; }
+
+  .page { display: contents; }
+  .next { display: none; }
+  /* phone-sized or upright screens: one prototype per page, swipe down for the next */
+  @media (max-width: 700px), (orientation: portrait) {
+    .phones { position: static; display: block; transform: none; height: 100vh; height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; }
+    .page { display: block; position: relative; height: 100vh; height: 100dvh; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+    .phone { position: absolute; left: 50%; top: calc(50% - 26px); translate: -50% -50%; scale: var(--fit, 1); box-shadow: none; }
+    .next { display: block; position: absolute; left: 50%; translate: -50% 0; bottom: 26px; padding: 8px 18px; border: 1px solid #000; border-radius: 999px; background: #fff; color: #000; font: 600 13px -apple-system, system-ui, sans-serif; white-space: nowrap; }
+    /* on the feed a swipe on the phone moves the page; inside an activity it scrolls the activity */
+    .screen:not(:has(.opened)) { touch-action: pan-y; }
+    .note { bottom: 2px; font-size: 8px; padding: 0 8px; }
+  }
+  .screen { -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
 <p class="note">ReWave class prototype. Left: Strava reference. Right: ReWave concept. Sample data; wave clips are game footage. Not affiliated with Strava.</p>
 <div class="phones">
-  <div class="phone"><div class="screen" id="strava"></div></div>
-  <div class="phone"><div class="screen" id="rewave"></div></div>
+  <div class="page"><div class="phone"><div class="screen" id="strava"></div></div><button class="next" data-to="1">ReWave version ↓</button></div>
+  <div class="page"><div class="phone"><div class="screen" id="rewave"></div></div><button class="next" data-to="0">↑ Strava reference</button></div>
 </div>
 <script src="wave-viewer.js"></script>
 <script src="rewave-ui.js"></script>
 <script>
-  const fit = () => document.documentElement.style.setProperty('--fit', Math.min(1, (innerHeight - 40) / 876, (innerWidth - 24) / 882));
+  const stacked = matchMedia('(max-width: 700px), (orientation: portrait)');
+  const fit = () => document.documentElement.style.setProperty('--fit', stacked.matches
+    ? Math.min((innerWidth - 12) / 417, (innerHeight - 78) / 876)
+    : Math.min(1, (innerHeight - 40) / 876, (innerWidth - 24) / 882));
+  document.querySelectorAll('.next').forEach((b) => b.onclick = () => document.querySelectorAll('.page')[b.dataset.to].scrollIntoView({ behavior: 'smooth' }));
   addEventListener('resize', fit); fit();
 
   // Both phones behave the same. A click on the feed opens the activity. Then one value, p, covers
@@ -198,6 +216,7 @@
         return swipeWaves(card, flick || Math.abs(dx) > 90 ? -Math.sign(dx) : 0);
       }
       if (axis === 'y') return release(v);
+      if (e.type === 'pointercancel') return;
       if (!open) return enter();
       const box = screen.getBoundingClientRect();
       if (e.clientX - box.left < box.width * 0.18 && e.clientY - box.top < box.height * 0.13) return leave();
